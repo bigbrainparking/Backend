@@ -1,1 +1,42 @@
-# Backend
+# BigBrain 주차 관리 백엔드
+
+광주 축제의 장애인전용 주차구역 관리 서비스용 FastAPI REST API입니다. 현재 단계에서는 축제 목록과 DB 연결 확인을 제공하며, 시간대별 매트릭스는 기존 테스트용 더미 응답입니다.
+
+## 로컬 실행 (Windows PowerShell)
+
+1. DB 저장소에서 Docker Desktop의 `parking-db` 컨테이너를 실행합니다. DB 초기화는 이 백엔드 실행에 필요하지 않습니다.
+2. 이 저장소에서 가상환경과 라이브러리를 준비합니다.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+3. `.env.example`을 `.env`로 복사하고 DB 저장소 `docker-compose.yml`의 로컬 접속 정보를 입력합니다. `.env`는 Git에서 제외됩니다. Docker Compose 통합 시에는 `DB_HOST`를 DB 서비스 이름으로 바꿉니다.
+4. 로컬 전용 서버를 실행합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+브라우저에서 `http://127.0.0.1:8000/docs`를 열어 Swagger에서 API를 실행합니다. 인증 방식이 정해지지 않았으므로 현재 서버는 로컬에서만 사용합니다.
+
+## API
+
+| 주소 | 설명 |
+|---|---|
+| `GET /health/db` | PostgreSQL에서 `SELECT 1`을 실행합니다. 성공 시 `{"status":"ok"}`, 연결 실패 시 HTTP 503입니다. |
+| `GET /api/festivals?today=2026-10-08` | 실제 DB의 `api_festival_list` 함수로 축제 목록을 조회합니다. `today`를 생략하면 DB의 서울 기준 오늘 날짜를 사용합니다. 날짜 형식 오류는 HTTP 422입니다. |
+| `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
+
+축제 응답은 JSON 배열입니다. 각 항목에는 `festival_id`, `name`, `venue`, `district`, `start_date`, `end_date`, `status`, `d_day`, `lat`, `lon`, `lots_1km`, `disabled_spaces_1km`, `has_data`가 들어 있습니다. 날짜는 `YYYY-MM-DD`, 좌표가 없으면 `null`입니다. `has_data`는 해당 축제 기간에 분석용 더미 점유 기록이 있는지 나타냅니다. DB 오류에는 접속 정보와 내부 SQL 오류를 응답에 포함하지 않습니다.
+
+## 테스트
+
+DB 컨테이너가 실행 중일 때 다음 명령으로 기존 API, DB 연결, 축제 조회 및 오류 처리를 확인합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+코드는 `main.py`에서 라우터를 등록하고, `config.py`에서 환경변수를 읽으며, `database.py`에서 연결과 조회를 처리합니다. `routers/`는 API 주소, `schemas/`는 응답 형식, `services/`는 DB 함수 호출을 담습니다.

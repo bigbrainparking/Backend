@@ -1,33 +1,20 @@
-from datetime import datetime
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+import psycopg
 
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from routers import dummy, festivals, health
 
 app = FastAPI(title="BigBrain Parking API")
+app.include_router(dummy.router)
+app.include_router(health.router)
+app.include_router(festivals.router)
 
 
-class HourlyMetric(BaseModel):
-    device_id: str
-    hour_start: datetime
-    actual_utilization_rate: float = Field(ge=0, le=100, description="Percentage (0–100)")
+@app.exception_handler(psycopg.OperationalError)
+async def database_unavailable(request: Request, exc: psycopg.OperationalError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "데이터베이스에 연결할 수 없습니다."})
 
 
-@app.get("/api/v1/stats/hourly-matrix", response_model=list[HourlyMetric])
-def get_hourly_matrix() -> list[HourlyMetric]:
-    return [
-        HourlyMetric(
-            device_id="PARK-001",
-            hour_start=datetime.fromisoformat("2026-12-01T09:00:00+09:00"),
-            actual_utilization_rate=15.2,
-        ),
-        HourlyMetric(
-            device_id="PARK-001",
-            hour_start=datetime.fromisoformat("2026-12-01T10:00:00+09:00"),
-            actual_utilization_rate=42.8,
-        ),
-        HourlyMetric(
-            device_id="PARK-002",
-            hour_start=datetime.fromisoformat("2026-12-01T10:00:00+09:00"),
-            actual_utilization_rate=68.5,
-        ),
-    ]
+@app.exception_handler(psycopg.Error)
+async def database_error(request: Request, exc: psycopg.Error) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": "데이터베이스 조회 중 오류가 발생했습니다."})
