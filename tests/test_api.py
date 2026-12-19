@@ -1,11 +1,13 @@
 import asyncio
 import json
 import unittest
+from datetime import date
 from unittest.mock import patch
 
 from database import fetch_all
 from main import app
 from schemas.festivals import Festival
+from services.festivals import festival_list_query
 
 
 def request(path: str, query: str = "") -> tuple[int, object]:
@@ -54,11 +56,25 @@ class ApiTests(unittest.TestCase):
     def test_festivals_match_database(self):
         status, body = request("/api/festivals", "today=2026-10-08")
         self.assertEqual(status, 200)
-        rows = fetch_all("SELECT * FROM api_festival_list(%s)", ("2026-10-08",))
+        rows = fetch_all(*festival_list_query(date(2026, 10, 8)))
         self.assertEqual(len(body), len(rows))
         self.assertGreater(len(body), 0)
         for item, row in zip(body, rows):
             self.assertEqual(item, Festival.model_validate(row).model_dump(mode="json"))
+
+    def test_festivals_include_short_name(self):
+        row = {"festival_id": 23, "name": "2026 양림 크리스마스 문화축제", "short_name": "양림 크리스마스",
+               "venue": "양림동 일대", "district": "남구", "start_date": date(2026, 12, 1),
+               "end_date": date(2026, 12, 31), "status": "진행중", "d_day": -18, "lat": 35.13, "lon": 126.91,
+               "lots_1km": 40, "disabled_spaces_1km": 30, "has_data": True, "ordinality": 1}
+        with patch("services.festivals.fetch_all", return_value=[row]) as fake:
+            status, body = request("/api/festivals", "today=2026-12-19")
+        self.assertEqual(status, 200)
+        self.assertEqual(body[0]["short_name"], "양림 크리스마스")
+        self.assertNotIn("ordinality", body[0])
+        query, params = fake.call_args.args
+        self.assertIn("short_name", query)
+        self.assertEqual(params, (date(2026, 12, 19),))
 
     def test_invalid_date(self):
         status, _ = request("/api/festivals", "today=not-a-date")
