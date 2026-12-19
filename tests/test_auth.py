@@ -30,13 +30,14 @@ def call(method: str, path: str, body: dict | None = None, token: str | None = N
     async def send(message):
         sent.append(message)
 
+    path, _, query = path.partition("?")
     headers = [(b"content-type", b"application/json")]
     if token:
         headers.append((b"authorization", f"Bearer {token}".encode()))
     scope = {
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
         "method": method, "scheme": "http", "path": path, "raw_path": path.encode(),
-        "query_string": b"", "headers": headers,
+        "query_string": query.encode(), "headers": headers,
         "client": ("211.0.0.1", 0), "server": ("127.0.0.1", 80),
     }
     asyncio.run(app(scope, receive, send))
