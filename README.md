@@ -36,6 +36,9 @@ py -m venv .venv
 | `PATCH /api/admin/violations/{id}` 🔒 | ⑪ 위반 처리 (`api_violation_set_status`). body `{"status": "확인중", "memo": "…"}`. 처리자는 토큰의 사용자. viewer는 403. |
 | `GET /api/admin/violations/{id}/logs` 🔒 | ㉒ 처리 기록 (`api_violation_log`). |
 | `POST /api/admin/violations/{id}/logs` 🔒 | ㉒ 메모 남기기 (`api_violation_add_memo`). body `{"memo": "…"}`. viewer는 403. |
+| `GET /api/admin/festivals/{id}/zones?at=&radius=500` 🔒 | ⑳ 관리 구역 (`api_festival_zones`). 확인 우선순위 높은 순. |
+| `GET /api/admin/festivals/{id}/detections?day=&at=&radius=500` 🔒 | ㉑ 위반 의심 목록 하루치 (`api_festival_detections`). `day` 생략 시 `at`의 날짜. |
+| `GET /api/admin/festivals/{id}/shortage?radius=500` 🔒 | ⑦ 추가 필요 장애인면. `total_by_day`(`festival_shortage`) + `lots`(`api_festival_shortage_lots`). |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |

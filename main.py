@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
-from routers import auth, dashboard, dummy, festivals, health, violations
+from routers import auth, dashboard, dummy, festival_ops, festivals, health, violations
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -15,6 +15,7 @@ app.include_router(auth.router)
 app.include_router(festivals.router)
 app.include_router(dashboard.router)
 app.include_router(violations.router)
+app.include_router(festival_ops.router)
 
 
 @app.exception_handler(psycopg.OperationalError)
