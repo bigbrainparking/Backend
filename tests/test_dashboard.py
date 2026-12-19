@@ -9,6 +9,9 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 
+from main import app
+from schemas.auth import CurrentUser
+from security import get_current_user
 from test_api import request
 
 KST = timezone(timedelta(hours=9))
@@ -61,6 +64,15 @@ DATA_INFO_ROW = {
 
 
 class KpiTests(unittest.TestCase):
+    """KPI 는 로그인이 필요하다. 로그인 검사는 test_auth 에서 따로 하고, 여기서는 로그인된 것으로 친다."""
+
+    def setUp(self):
+        app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+            user_id=1, login_id="admin", name="관리자", role="admin")
+
+    def tearDown(self):
+        app.dependency_overrides.clear()
+
     def test_kpi_ok_and_params_passed(self):
         with patch("services.dashboard.fetch_one", return_value=KPI_ROW) as fake:
             status, body = request("/api/admin/festivals/11/kpi", "at=2026-10-10T18:00:00%2B09:00&radius=500")
