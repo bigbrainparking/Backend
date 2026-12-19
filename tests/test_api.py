@@ -66,14 +66,13 @@ class ApiTests(unittest.TestCase):
         row = {"festival_id": 23, "name": "2026 양림 크리스마스 문화축제", "short_name": "양림 크리스마스",
                "venue": "양림동 일대", "district": "남구", "start_date": date(2026, 12, 1),
                "end_date": date(2026, 12, 31), "status": "진행중", "d_day": -18, "lat": 35.13, "lon": 126.91,
-               "lots_1km": 40, "disabled_spaces_1km": 30, "has_data": True, "ordinality": 1}
+               "lots_1km": 40, "disabled_spaces_1km": 30, "has_data": True}
         with patch("services.festivals.fetch_all", return_value=[row]) as fake:
             status, body = request("/api/festivals", "today=2026-12-19")
         self.assertEqual(status, 200)
         self.assertEqual(body[0]["short_name"], "양림 크리스마스")
-        self.assertNotIn("ordinality", body[0])
         query, params = fake.call_args.args
-        self.assertIn("short_name", query)
+        self.assertIn("api_festival_list", query)
         self.assertEqual(params, (date(2026, 12, 19),))
 
     def test_invalid_date(self):
