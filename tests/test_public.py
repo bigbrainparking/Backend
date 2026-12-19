@@ -19,9 +19,14 @@ ROW = {"lot_id": 66, "name": "양림동 공영주차장", "category": "공영", 
 
 def get(target_app, path: str, params: dict | None = None) -> tuple[int, bytes]:
     sent = []
+    first = [True]
 
     async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+        # 첫 번째는 요청 본문, 그다음은 끊길 때까지 기다림 (StaticFiles 파일 응답이 끊김을 감시해서 계속 주면 무한 반복)
+        if first[0]:
+            first[0] = False
+            return {"type": "http.request", "body": b"", "more_body": False}
+        await asyncio.Event().wait()
 
     async def send(message):
         sent.append(message)
