@@ -39,6 +39,11 @@ py -m venv .venv
 | `GET /api/admin/festivals/{id}/zones?at=&radius=500` 🔒 | ⑳ 관리 구역 (`api_festival_zones`). 확인 우선순위 높은 순. |
 | `GET /api/admin/festivals/{id}/detections?day=&at=&radius=500` 🔒 | ㉑ 위반 의심 목록 하루치 (`api_festival_detections`). `day` 생략 시 `at`의 날짜. |
 | `GET /api/admin/festivals/{id}/shortage?radius=500` 🔒 | ⑦ 추가 필요 장애인면. `total_by_day`(`festival_shortage`) + `lots`(`api_festival_shortage_lots`). |
+| `GET /api/admin/festivals/{id}/checklist` 🔒 | ㉖ 사전 준비 체크리스트 6줄 (`api_festival_checklist`). |
+| `PUT /api/admin/festivals/{id}/checklist/{itemNo}` 🔒 | ㉖ 체크/해제 (`api_festival_checklist_set`). body `{"checked": true}`. viewer는 403. |
+| `GET /api/admin/festivals/{id}/past-counts?radius=500` 🔒 | ㉗ 지난 회차 위반 수 (`api_festival_past_counts`, 더미). |
+| `GET /api/admin/devices?festivalId=&at=&radius=500` 🔒 | ㉕ 장비 목록 (`api_device_list`, 더미). |
+| `GET /api/admin/devices/{deviceId}?at=` 🔒 | ㉕ 장비 상세. 없으면 404. |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
