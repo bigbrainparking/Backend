@@ -3,3 +3,4 @@ pydantic
 uvicorn
 psycopg[binary]
 python-dotenv
+PyJWT

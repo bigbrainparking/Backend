@@ -4,6 +4,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from schemas.dashboard import DataInfo, FestivalKpi
+from security import LoginRequired
 from services.dashboard import get_data_info, get_festival_kpi, get_festival_map
 
 router = APIRouter(tags=["대시보드"])
@@ -21,15 +22,16 @@ FestivalIdPath = Path(description="축제 번호 (/api/festivals 의 festival_id
 @router.get(
     "/api/admin/festivals/{festival_id}/kpi",
     response_model=FestivalKpi,
-    summary="② 상단 숫자 카드",
+    summary="② 상단 숫자 카드 🔒",
     description=(
         "DB 함수 api_festival_kpi. 장애인면 수·사용·부족, 일반면 점유율, 오늘 위반 건수를 돌려줍니다. "
         "기준 시각 이전 1시간 안에 기록이 없으면 숫자와 observed_at 이 null 입니다. "
-        "※ 로그인 기능이 붙으면 공무원만 호출할 수 있게 막을 예정입니다."
+        "🔒 로그인 필요 (Authorization: Bearer 토큰)."
     ),
-    responses={404: {"description": "없는 축제"}, 503: {"description": "DB 연결 실패"}},
+    responses={401: {"description": "로그인 필요"}, 404: {"description": "없는 축제"}, 503: {"description": "DB 연결 실패"}},
 )
 def festival_kpi(
+    _user: LoginRequired,
     festival_id: int = FestivalIdPath,
     at: datetime | None = AtQuery,
     radius: int = RadiusQuery,

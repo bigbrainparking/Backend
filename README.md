@@ -19,7 +19,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-브라우저에서 `http://127.0.0.1:8000/docs`를 열어 Swagger에서 API를 실행합니다. 인증 방식이 정해지지 않았으므로 현재 서버는 로컬에서만 사용합니다.
+브라우저에서 `http://127.0.0.1:8000/docs`를 열어 Swagger에서 API를 실행합니다. 
 
 ## API
 
@@ -27,10 +27,15 @@ py -m venv .venv
 |---|---|
 | `GET /health/db` | PostgreSQL에서 `SELECT 1`을 실행합니다. 성공 시 `{"status":"ok"}`, 연결 실패 시 HTTP 503입니다. |
 | `GET /api/festivals?today=2026-10-08` | 실제 DB의 `api_festival_list` 함수로 축제 목록을 조회합니다. `today`를 생략하면 DB의 서울 기준 오늘 날짜를 사용합니다. 날짜 형식 오류는 HTTP 422입니다. |
-| `GET /api/admin/festivals/{id}/kpi?at=&radius=` | ② 상단 숫자 카드 (`api_festival_kpi`). 없는 축제는 404. 로그인 기능이 붙으면 공무원만 호출 가능하게 막을 예정입니다. |
+| `POST /api/auth/login` | ⑬ 로그인 (`api_login`). 성공하면 JWT `access_token` 발급. 틀리면 401, 잠기면 423, 비활성 계정 403. |
+| `GET /api/auth/me` 🔒 | 토큰 확인, 로그인한 사용자 정보. |
+| `POST /api/auth/password` 🔒 | ⑬-2 비밀번호 변경 (`api_user_change_password`). 새 비밀번호 8자 이상. |
+| `GET /api/admin/festivals/{id}/kpi?at=&radius=` 🔒 | ② 상단 숫자 카드 (`api_festival_kpi`). 로그인 필요. 없는 축제는 404. |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
+
+🔒 표시 API는 `Authorization: Bearer <access_token>` 헤더가 필요합니다. 없거나 틀리거나 만료되면 401, 역할이 부족하면 403입니다. Swagger에서는 로그인 응답의 `access_token`을 오른쪽 위 **Authorize** 버튼에 붙여 넣으면 됩니다. 토큰 서명 키는 `.env`의 `JWT_SECRET`(32자 이상)이며 내 PC와 서버에 각각 따로 만들고 커밋하지 않습니다.
 
 `at`은 기준 시각(ISO 8601, 예: `2026-12-24T18:00:00+09:00`)이며 생략하면 현재 시각입니다. 더미 데이터는 2026-09-01 ~ 2027-01-31만 있으므로 개발·시연 때는 이 기간의 시각을 넣습니다. `radius`는 축제장 반경(m)으로 기본 1000, 최대 2000입니다.
 

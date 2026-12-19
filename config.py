@@ -15,3 +15,15 @@ def database_settings() -> dict[str, str | int]:
         "password": os.getenv("DB_PASSWORD", ""),
         "connect_timeout": 3,
     }
+
+
+def jwt_settings() -> dict[str, str | int]:
+    """JWT 서명 키와 유효 시간. JWT_SECRET 은 .env 에만 두고 절대 커밋하지 않는다."""
+    secret = os.getenv("JWT_SECRET", "")
+    if len(secret) < 32:
+        raise RuntimeError("JWT_SECRET 이 .env 에 없거나 32자보다 짧습니다.")
+    return {
+        "secret": secret,
+        "algorithm": "HS256",
+        "expire_minutes": int(os.getenv("JWT_EXPIRE_MINUTES", "480")),
+    }
