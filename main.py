@@ -2,12 +2,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
-from routers import dummy, festivals, health
+from routers import dashboard, dummy, festivals, health
 
 app = FastAPI(title="BigBrain Parking API")
 app.include_router(dummy.router)
 app.include_router(health.router)
 app.include_router(festivals.router)
+app.include_router(dashboard.router)
 
 
 @app.exception_handler(psycopg.OperationalError)
