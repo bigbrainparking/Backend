@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, Query
+from starlette.exceptions import HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from database import fetch_all
@@ -37,8 +38,18 @@ def parking_nearby(
     return fetch_all(NEARBY_SQL, (lat, lon, radius, at, limit))
 
 
+class PublicFiles(StaticFiles):
+    """점(.)으로 시작하는 경로(.git/config 등)는 내주지 않는다. 레포 폴더를 통째로 붙여도 안전하게."""
+
+    def get_path(self, scope) -> str:
+        path = super().get_path(scope)
+        if any(part.startswith(".") and part != "." for part in path.replace("\\", "/").split("/")):
+            raise HTTPException(status_code=404)
+        return path
+
+
 def mount_public(app: FastAPI) -> None:
     """PUBLIC_DIR 폴더가 있으면 /public 에 붙인다. 없으면 아무것도 안 함 (로컬 개발 때 에러 안 나게)."""
     directory = os.getenv("PUBLIC_DIR", "/public")
     if os.path.isdir(directory):
-        app.mount("/public", StaticFiles(directory=directory, html=True), name="public")
+        app.mount("/public", PublicFiles(directory=directory, html=True), name="public")
