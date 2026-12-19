@@ -51,6 +51,12 @@ py -m venv .venv
 | `GET /api/admin/festivals/{id}/daily-summary?from=&to=&radius=500` 🔒 | ㉓ 일별 요약 (`api_festival_daily_summary`). |
 | `GET /api/admin/kpi/daily?festivalId=&from=&to=&radius=500` 🔒 | ⑯ 일별 KPI 표 (`api_kpi_daily`). 기간 생략 시 최근 7일. |
 | `GET /api/admin/stats/districts?from=&to=` 🔒 | ㉔ 구별 합계 (`api_violation_by_district`). 기간 생략 시 최근 4주. |
+| `GET/POST /api/admin/users`, `PATCH /api/admin/users/{id}` 🔒admin | ⑭ 계정 목록·만들기·수정 (`api_user_list`/`create`/`update`). 이미 있는 아이디 409. |
+| `POST /api/admin/users/{id}/reset-password` 🔒admin | ⑭ 임시 비밀번호로 초기화 + 잠금 해제 (`api_user_reset_password`). |
+| `GET/POST /api/admin/orgs`, `GET /api/admin/login-logs` 🔒admin | ⑭-2 기관 목록·만들기, 로그인 기록. |
+| `GET /api/admin/notifications/unread-count` 🔒 | ⑮ 종 배지 숫자. |
+| `GET /api/admin/notifications?unreadOnly=&limit=&offset=` 🔒 | ⑮ 알림 목록 (`api_notification_list`). |
+| `PATCH /api/admin/notifications/{id}/read`, `PATCH /api/admin/notifications/read-all` 🔒 | ⑮ 읽음 처리. viewer 403. |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
