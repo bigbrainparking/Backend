@@ -9,6 +9,11 @@ from routers import auth, dashboard, dummy, festival_ops, festivals, health, pre
 logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(title="BigBrain Parking API")
+from routers import public  # noqa: E402  대민용(로그인 없음): ⑫ 주변 주차장 + /public 페이지
+
+app.include_router(public.router)
+public.mount_public(app)
+
 app.include_router(dummy.router)
 app.include_router(health.router)
 app.include_router(auth.router)
