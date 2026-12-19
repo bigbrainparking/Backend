@@ -14,7 +14,12 @@ def list_violations(festival_id: int | None, start: datetime | None, end: dateti
 
 
 def get_violation(violation_id: int) -> ViolationDetail | None:
-    row = fetch_one("SELECT * FROM api_violation_detail(%s)", (violation_id,))
+    # api_violation_detail 에 없는 AI 신뢰도·탐지 장비는 violation 테이블(09_frontend.sql)에서 붙인다
+    row = fetch_one(
+        "SELECT d.*, v.confidence, v.device_id FROM api_violation_detail(%s) d "
+        "JOIN violation v ON v.violation_id = d.violation_id",
+        (violation_id,),
+    )
     return ViolationDetail.model_validate(row) if row else None
 
 

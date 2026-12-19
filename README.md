@@ -44,6 +44,13 @@ py -m venv .venv
 | `GET /api/admin/festivals/{id}/past-counts?radius=500` 🔒 | ㉗ 지난 회차 위반 수 (`api_festival_past_counts`, 더미). |
 | `GET /api/admin/devices?festivalId=&at=&radius=500` 🔒 | ㉕ 장비 목록 (`api_device_list`, 더미). |
 | `GET /api/admin/devices/{deviceId}?at=` 🔒 | ㉕ 장비 상세. 없으면 404. |
+| `GET /api/admin/festivals/{id}/phases?radius=500` 🔒 | ④ 전·중·후 비교 (`api_festival_phase_compare`). |
+| `GET /api/admin/festivals/{id}/hourly?radius=500` 🔒 | ⑤ 시간대별 72줄 (`api_festival_hourly`). |
+| `GET /api/admin/festivals/{id}/daily?radius=500` 🔒 | ⑥ 날짜별 추이 (`api_festival_daily`). |
+| `GET /api/admin/festivals/{id}/violations/top?phase=중&radius=500&limit=10` 🔒 | ⑧ 위반 TOP N (`api_festival_violation_top`). `phase=all`은 전체. |
+| `GET /api/admin/festivals/{id}/daily-summary?from=&to=&radius=500` 🔒 | ㉓ 일별 요약 (`api_festival_daily_summary`). |
+| `GET /api/admin/kpi/daily?festivalId=&from=&to=&radius=500` 🔒 | ⑯ 일별 KPI 표 (`api_kpi_daily`). 기간 생략 시 최근 7일. |
+| `GET /api/admin/stats/districts?from=&to=` 🔒 | ㉔ 구별 합계 (`api_violation_by_district`). 기간 생략 시 최근 4주. |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
