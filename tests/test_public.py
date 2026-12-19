@@ -22,8 +22,7 @@ def get(target_app, path: str, params: dict | None = None) -> tuple[int, bytes]:
     first = [True]
 
     async def receive():
-        # 첫 번째는 요청 본문, 그다음은 연결이 끊길 때까지 기다림.
-        # 파일 응답(StaticFiles)은 끊김을 감시하는데, 매번 요청을 돌려주면 무한 반복으로 멈춘다 (test_media 와 같은 방식)
+        # 첫 번째는 요청 본문, 그다음은 끊길 때까지 기다림 (StaticFiles 파일 응답이 끊김을 감시해서 계속 주면 무한 반복)
         if first[0]:
             first[0] = False
             return {"type": "http.request", "body": b"", "more_body": False}
