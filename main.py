@@ -62,3 +62,25 @@ async def server_misconfigured(request: Request, exc: RuntimeError) -> JSONRespo
     # 예: .env 에 JWT_SECRET 이 없음
     logger.error("서버 설정 오류 %s: %s", request.url.path, exc)
     return JSONResponse(status_code=500, content={"detail": "서버 설정 오류입니다. 서버 로그를 확인하세요."})
+
+
+# ── AI 증거 사진·영상 + 대민 모바일 페이지 CORS ─────────────────────────
+# (다른 라우터와 충돌을 줄이려고 맨 아래에 따로 둠)
+import os  # noqa: E402
+
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+
+from routers import media  # noqa: E402
+
+app.include_router(media.router)
+
+# 대민 모바일 페이지(bigbrainparking/Mobile-Frontend)가 브라우저에서 직접
+# 로그인 없는 GET API(① 축제 목록, ③ 지도, ⑫ 주변 주차장)를 부른다.
+# 관리자 화면(Streamlit)은 서버에서 부르므로 CORS 와 상관없다.
+# 시연은 "*". 배포 주소가 정해지면 .env 에 CORS_ORIGINS=https://a.com,https://b.com 처럼 적기
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
