@@ -39,7 +39,7 @@ py -m venv .venv
 
 `at`은 기준 시각(ISO 8601, 예: `2026-12-24T18:00:00+09:00`)이며 생략하면 현재 시각입니다. 더미 데이터는 2026-09-01 ~ 2027-01-31만 있으므로 개발·시연 때는 이 기간의 시각을 넣습니다. `radius`는 축제장 반경(m)으로 기본 1000, 최대 2000입니다.
 
-축제 응답은 JSON 배열입니다. 각 항목에는 `festival_id`, `name`, `venue`, `district`, `start_date`, `end_date`, `status`, `d_day`, `lat`, `lon`, `lots_1km`, `disabled_spaces_1km`, `has_data`가 들어 있습니다. 날짜는 `YYYY-MM-DD`, 좌표가 없으면 `null`입니다. `has_data`는 해당 축제 기간에 분석용 더미 점유 기록이 있는지 나타냅니다. DB 오류에는 접속 정보와 내부 SQL 오류를 응답에 포함하지 않습니다.
+축제 응답은 JSON 배열입니다. 각 항목에는 `festival_id`, `name`, `short_name`(약칭), `venue`, `district`, `start_date`, `end_date`, `status`, `d_day`, `lat`, `lon`, `lots_1km`, `disabled_spaces_1km`, `has_data`가 들어 있습니다. 날짜는 `YYYY-MM-DD`, 좌표가 없으면 `null`입니다. `has_data`는 해당 축제 기간에 분석용 더미 점유 기록이 있는지 나타냅니다. DB 오류에는 접속 정보와 내부 SQL 오류를 응답에 포함하지 않습니다.
 
 ## 테스트
 
