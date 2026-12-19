@@ -63,6 +63,18 @@ class UserTests(unittest.TestCase):
         self.assertEqual(fake.call_args.args[0], "SELECT api_user_update(%s, p_role => %s, p_is_active => %s) AS ok")
         self.assertEqual(fake.call_args.args[1], (2, "viewer", False))
 
+    def test_update_null_clears_email_phone_org(self):
+        with patch("services.admin.fetch_one", return_value={"ok": True}) as fake:
+            code, _ = call("PATCH", "/api/admin/users/2",
+                           {"email": None, "phone": None, "org_id": None, "name": None}, ADMIN)
+        self.assertEqual(code, 200)
+        self.assertEqual(fake.call_args.args[0],
+                         "SELECT api_user_update(%s, p_org_id => %s, p_email => %s, p_phone => %s) AS ok")
+        self.assertEqual(fake.call_args.args[1], (2, 0, "", ""))
+
+    def test_update_only_null_name_is_nothing(self):
+        self.assertEqual(call("PATCH", "/api/admin/users/2", {"name": None}, ADMIN)[0], 400)
+
     def test_update_empty_404_and_self_guard(self):
         self.assertEqual(call("PATCH", "/api/admin/users/2", {}, ADMIN)[0], 400)
         with patch("services.admin.fetch_one", return_value={"ok": False}):

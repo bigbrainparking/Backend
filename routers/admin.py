@@ -33,12 +33,30 @@ def create_user(body: UserCreate, _admin: AdminOnly) -> CreatedUser:
     return CreatedUser(user_id=user_id)
 
 
+# DB api_user_update 약속: null = 안 바꿈, email·phone 은 '' / org_id 는 0 이면 비우기 (DB 12_user_update_clear.sql)
+_CLEAR_VALUE = {"email": "", "phone": "", "org_id": 0}
+
+
+def _to_db_changes(body: UserUpdate) -> dict:
+    """보낸 항목만 꺼내고, 비울 수 있는 칸에 보낸 null 은 DB 의 '비우기' 값으로 바꾼다."""
+    changes = {}
+    for key, value in body.model_dump(exclude_unset=True).items():
+        if value is None:
+            if key not in _CLEAR_VALUE:
+                continue
+            value = _CLEAR_VALUE[key]
+        changes[key] = value
+    return changes
+
+
 @router.patch("/api/admin/users/{user_id}", tags=["계정 관리 (admin)"],
               summary="⑭ 계정 정보 바꾸기 🔒admin",
-              description="DB 함수 api_user_update. 바꿀 항목만 보내세요. is_active=false 면 비활성화. 자기 자신은 비활성화·권한 낮추기 불가.",
+              description=("DB 함수 api_user_update. 바꿀 항목만 보내세요. 보내지 않은 항목은 그대로. "
+                           "email·phone·org_id 를 null 로 보내면 비웁니다 (name·role·is_active 의 null 은 무시). "
+                           "is_active=false 면 비활성화. 자기 자신은 비활성화·권한 낮추기 불가."),
               responses={**ADMIN_ERRORS, 404: {"description": "없는 사용자"}, 400: {"description": "잘못된 값"}})
 def update_user(body: UserUpdate, admin: AdminOnly, user_id: int = Path(ge=1)) -> dict[str, str]:
-    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    changes = _to_db_changes(body)
     if not changes:
         raise HTTPException(400, "바꿀 항목이 없습니다.")
     if user_id == admin.user_id and (changes.get("is_active") is False or changes.get("role", "admin") != "admin"):

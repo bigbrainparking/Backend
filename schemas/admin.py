@@ -37,7 +37,7 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    """바꿀 항목만 보내기. 보내지 않은 항목은 그대로."""
+    """바꿀 항목만 보내기. 보내지 않은 항목은 그대로. email·phone·org_id 는 null 로 보내면 비움."""
 
     name: str | None = Field(default=None, min_length=1, max_length=50)
     role: Role | None = None
