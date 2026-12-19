@@ -1,0 +1,116 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+
+from schemas.admin import (CreatedOrg, CreatedUser, LoginLog, Notification, Org, OrgCreate, PasswordReset,
+                           ReadResult, UnreadCount, User, UserCreate, UserUpdate)
+from schemas.auth import CurrentUser
+from security import AdminOnly, LoginRequired, require_roles
+from services import admin as service
+
+router = APIRouter()
+
+USER_NOT_FOUND = "사용자를 찾을 수 없습니다."
+CanHandle = Annotated[CurrentUser, Depends(require_roles("admin", "officer"))]
+ADMIN_ERRORS = {401: {"description": "로그인 필요"}, 403: {"description": "admin 만 가능"}}
+
+
+# =========================== ⑭ 계정 관리 (admin 만) ===========================
+@router.get("/api/admin/users", response_model=list[User], tags=["계정 관리 (admin)"],
+            summary="⑭ 계정 목록 🔒admin", description="DB 함수 api_user_list. 비밀번호 해시는 나오지 않습니다.",
+            responses=ADMIN_ERRORS)
+def list_users(_admin: AdminOnly) -> list[User]:
+    return service.list_users()
+
+
+@router.post("/api/admin/users", response_model=CreatedUser, status_code=201, tags=["계정 관리 (admin)"],
+             summary="⑭ 계정 만들기 🔒admin",
+             description="DB 함수 api_user_create. 임시 비밀번호로 만들어지고, 첫 로그인 때 must_change_password=true. 이미 있는 아이디면 409.",
+             responses={**ADMIN_ERRORS, 409: {"description": "이미 있는 아이디"}, 400: {"description": "잘못된 값"}})
+def create_user(body: UserCreate, _admin: AdminOnly) -> CreatedUser:
+    user_id = service.create_user(body.login_id, body.temp_password, body.name, body.role, body.org_id,
+                                  body.email, body.phone)
+    return CreatedUser(user_id=user_id)
+
+
+@router.patch("/api/admin/users/{user_id}", tags=["계정 관리 (admin)"],
+              summary="⑭ 계정 정보 바꾸기 🔒admin",
+              description="DB 함수 api_user_update. 바꿀 항목만 보내세요. is_active=false 면 비활성화. 자기 자신은 비활성화·권한 낮추기 불가.",
+              responses={**ADMIN_ERRORS, 404: {"description": "없는 사용자"}, 400: {"description": "잘못된 값"}})
+def update_user(body: UserUpdate, admin: AdminOnly, user_id: int = Path(ge=1)) -> dict[str, str]:
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(400, "바꿀 항목이 없습니다.")
+    if user_id == admin.user_id and (changes.get("is_active") is False or changes.get("role", "admin") != "admin"):
+        raise HTTPException(400, "자기 계정은 비활성화하거나 권한을 낮출 수 없습니다.")
+    if not service.update_user(user_id, changes):
+        raise HTTPException(404, USER_NOT_FOUND)
+    return {"status": "ok"}
+
+
+@router.post("/api/admin/users/{user_id}/reset-password", tags=["계정 관리 (admin)"],
+             summary="⑭ 비밀번호 초기화 🔒admin",
+             description="DB 함수 api_user_reset_password. 임시 비밀번호로 바꾸고 잠금도 풀어 줍니다. 다음 로그인 때 변경하게 됩니다.",
+             responses={**ADMIN_ERRORS, 404: {"description": "없는 사용자"}})
+def reset_password(body: PasswordReset, _admin: AdminOnly, user_id: int = Path(ge=1)) -> dict[str, str]:
+    if not service.reset_password(user_id, body.temp_password):
+        raise HTTPException(404, USER_NOT_FOUND)
+    return {"status": "ok"}
+
+
+@router.get("/api/admin/orgs", response_model=list[Org], tags=["계정 관리 (admin)"],
+            summary="⑭-2 기관 목록 🔒admin", responses=ADMIN_ERRORS)
+def list_orgs(_admin: AdminOnly) -> list[Org]:
+    return service.list_orgs()
+
+
+@router.post("/api/admin/orgs", response_model=CreatedOrg, status_code=201, tags=["계정 관리 (admin)"],
+             summary="⑭-2 기관 만들기 🔒admin", responses=ADMIN_ERRORS)
+def create_org(body: OrgCreate, _admin: AdminOnly) -> CreatedOrg:
+    return CreatedOrg(org_id=service.create_org(body.name, body.district))
+
+
+@router.get("/api/admin/login-logs", response_model=list[LoginLog], tags=["계정 관리 (admin)"],
+            summary="⑭-2 로그인 기록 🔒admin", description="DB 함수 api_login_log. 최신순. userId 생략하면 전체.",
+            responses=ADMIN_ERRORS)
+def list_login_logs(
+    _admin: AdminOnly,
+    user_id: int | None = Query(default=None, alias="userId"),
+    limit: int = Query(default=100, ge=1, le=1000),
+) -> list[LoginLog]:
+    return service.list_login_logs(user_id, limit)
+
+
+# =========================== ⑮ 알림 ===========================
+@router.get("/api/admin/notifications/unread-count", response_model=UnreadCount, tags=["알림"],
+            summary="⑮ 안 읽은 알림 수 (종 배지) 🔒",
+            description="DB 함수 api_notification_unread_count. 가벼워서 10~30초마다 불러도 됩니다.",
+            responses={401: {"description": "로그인 필요"}})
+def unread_count(_user: LoginRequired) -> UnreadCount:
+    return UnreadCount(count=service.unread_count())
+
+
+@router.get("/api/admin/notifications", response_model=list[Notification], tags=["알림"],
+            summary="⑮ 알림 목록 🔒", description="DB 함수 api_notification_list. 최신순. 위반 알림은 AI·단속원이 위반을 등록하면 자동으로 생깁니다.",
+            responses={401: {"description": "로그인 필요"}})
+def list_notifications(
+    _user: LoginRequired,
+    unread_only: bool = Query(default=False, alias="unreadOnly"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> list[Notification]:
+    return service.list_notifications(unread_only, limit, offset)
+
+
+@router.patch("/api/admin/notifications/read-all", response_model=ReadResult, tags=["알림"],
+              summary="⑮ 전부 읽음 🔒", description="안 읽은 알림을 전부 읽음으로. viewer 는 403.",
+              responses={401: {"description": "로그인 필요"}, 403: {"description": "조회 전용(viewer) 계정"}})
+def read_all(user: CanHandle) -> ReadResult:
+    return ReadResult(updated=service.mark_read(None, user.user_id))
+
+
+@router.patch("/api/admin/notifications/{notification_id}/read", response_model=ReadResult, tags=["알림"],
+              summary="⑮ 하나 읽음 🔒", description="DB 함수 api_notification_read. 읽은 사람이 기록됩니다. 이미 읽었거나 없는 번호면 updated=0. viewer 는 403.",
+              responses={401: {"description": "로그인 필요"}, 403: {"description": "조회 전용(viewer) 계정"}})
+def read_one(user: CanHandle, notification_id: int = Path(ge=1)) -> ReadResult:
+    return ReadResult(updated=service.mark_read(notification_id, user.user_id))
