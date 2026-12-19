@@ -59,6 +59,8 @@ class ViolationDetail(BaseModel):
     festival_id: int | None
     festival_name: str | None
     festival_distance_m: int | None
+    confidence: int | None = Field(default=None, description="AI 신뢰도(%). 단속원 등록이면 null")
+    device_id: str | None = Field(default=None, description="탐지 장비 ID. 없으면 null")
 
 
 class StatusUpdate(BaseModel):

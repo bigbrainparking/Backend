@@ -39,6 +39,7 @@ DETAIL_ROW = {
     "handle_memo": None, "image_path": None, "video_path": None, "lot_id": 86, "lot_name": "사직동 공영주차장",
     "slot_no": 1, "district": "남구", "category": "공영", "address": "광주광역시 남구 …", "disabled_spaces": 2,
     "lat": 35.137, "lon": 126.913, "festival_id": 23, "festival_name": "양림 크리스마스", "festival_distance_m": 320,
+    "confidence": 93, "device_id": "CAM-0066",
 }
 
 STATUS_ROW = {
@@ -93,6 +94,7 @@ class DetailTests(unittest.TestCase):
             status, body = call("GET", "/api/admin/violations/9030", token=token())
         self.assertEqual(status, 200)
         self.assertEqual(body["festival_name"], "양림 크리스마스")
+        self.assertEqual((body["confidence"], body["device_id"]), (93, "CAM-0066"))
 
     def test_not_found(self):
         with patch("services.violations.fetch_one", return_value=None):
