@@ -31,11 +31,18 @@ py -m venv .venv
 | `GET /api/auth/me` 🔒 | 토큰 확인, 로그인한 사용자 정보. |
 | `POST /api/auth/password` 🔒 | ⑬-2 비밀번호 변경 (`api_user_change_password`). 새 비밀번호 8자 이상. |
 | `GET /api/admin/festivals/{id}/kpi?at=&radius=` 🔒 | ② 상단 숫자 카드 (`api_festival_kpi`). 로그인 필요. 없는 축제는 404. |
+| `GET /api/admin/violations?festivalId=&from=&to=&status=&radius=&limit=&offset=` 🔒 | ⑨ 위반 목록·실시간 피드 (`api_violation_list`). 최신순. |
+| `GET /api/admin/violations/{id}` 🔒 | ⑪-2 위반 상세 (`api_violation_detail`). 없으면 404. |
+| `PATCH /api/admin/violations/{id}` 🔒 | ⑪ 위반 처리 (`api_violation_set_status`). body `{"status": "확인중", "memo": "…"}`. 처리자는 토큰의 사용자. viewer는 403. |
+| `GET /api/admin/violations/{id}/logs` 🔒 | ㉒ 처리 기록 (`api_violation_log`). |
+| `POST /api/admin/violations/{id}/logs` 🔒 | ㉒ 메모 남기기 (`api_violation_add_memo`). body `{"memo": "…"}`. viewer는 403. |
 | `GET /api/festivals/{id}/map?at=&radius=` | ③ 지도. `api_festival_map`의 GeoJSON을 그대로 반환합니다. 없는 축제는 404. |
 | `GET /api/data-info` | ⑲ 점유 데이터 기간, 위반·축제·주차장 수 (`api_data_info`). 화면을 열 때 한 번만 호출합니다. |
 | `GET /api/v1/stats/hourly-matrix` | 기존 테스트용 더미 데이터 3건을 반환합니다. 실제 DB 조회 결과가 아닙니다. |
 
 🔒 표시 API는 `Authorization: Bearer <access_token>` 헤더가 필요합니다. 없거나 틀리거나 만료되면 401, 역할이 부족하면 403입니다. Swagger에서는 로그인 응답의 `access_token`을 오른쪽 위 **Authorize** 버튼에 붙여 넣으면 됩니다. 토큰 서명 키는 `.env`의 `JWT_SECRET`(32자 이상)이며 내 PC와 서버에 각각 따로 만들고 커밋하지 않습니다.
+
+위반 상태값: `미처리` → `확인중` → `정상이용` / `계도` / `과태료부과` / `오탐` (되돌리기는 `미처리`). DB가 거절하면 42501→403, 22023·23514·23503→400, 23505→409로 돌려줍니다.
 
 `at`은 기준 시각(ISO 8601, 예: `2026-12-24T18:00:00+09:00`)이며 생략하면 현재 시각입니다. 더미 데이터는 2026-09-01 ~ 2027-01-31만 있으므로 개발·시연 때는 이 기간의 시각을 넣습니다. `radius`는 축제장 반경(m)으로 기본 1000, 최대 2000입니다.
 
