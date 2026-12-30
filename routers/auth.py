@@ -1,8 +1,8 @@
 import psycopg
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 
 from schemas.auth import CurrentUser, LoginRequest, LoginResponse, LoginUser, PasswordChangeRequest
-from security import LoginRequired, create_access_token
+from security import ClientIp, LoginRequired, create_access_token
 from services import auth as auth_service
 
 router = APIRouter(tags=["로그인"])
@@ -26,8 +26,7 @@ WRONG_CREDENTIALS = "아이디 또는 비밀번호가 틀립니다."
         423: {"description": "5회 실패로 잠김 (detail 에 풀리는 시각)"},
     },
 )
-def login(body: LoginRequest, request: Request) -> LoginResponse:
-    client_ip = request.client.host if request.client else None
+def login(body: LoginRequest, client_ip: ClientIp) -> LoginResponse:
     result = auth_service.login(body.login_id, body.password, client_ip)
 
     if result.result == "ok":

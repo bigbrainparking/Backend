@@ -11,6 +11,7 @@ os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-1234")
 from main import app  # noqa: E402
 from schemas.auth import CurrentUser  # noqa: E402
 from security import create_access_token  # noqa: E402
+import test_auth  # noqa: E402,F401  활동 기록이 실제 DB 에 남지 않게 막아 줌
 
 JPG = "ai/20261224/20250817_182931_s1_t003_00003.jpg"
 

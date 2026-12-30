@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from schemas.auth import CurrentUser
 from schemas.violations import (MemoCreate, MemoResult, StatusResult, StatusUpdate, ViolationDetail,
                                 ViolationListItem, ViolationLog, ViolationStatus)
-from security import LoginRequired, require_roles
+from security import ClientIp, LoginRequired, require_roles
+from services import audit
 from services import violations as service
 
 router = APIRouter(tags=["위반"])
@@ -30,7 +31,8 @@ ERRORS = {401: {"description": "로그인 필요"}, 404: {"description": "없는
     responses={401: {"description": "로그인 필요"}},
 )
 def list_violations(
-    _user: LoginRequired,
+    user: LoginRequired,
+    ip: ClientIp,
     festival_id: int | None = Query(default=None, alias="festivalId", description="주면 그 축제 반경 안만"),
     start: datetime | None = Query(default=None, alias="from", description="시작 시각 (ISO 8601)"),
     end: datetime | None = Query(default=None, alias="to", description="끝 시각 (ISO 8601). ongoing 판단 기준"),
@@ -39,7 +41,9 @@ def list_violations(
     limit: int = Query(default=50, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> list[ViolationListItem]:
-    return service.list_violations(festival_id, start, end, status, radius, limit, offset)
+    rows = service.list_violations(festival_id, start, end, status, radius, limit, offset)
+    audit.record_view(user.user_id, "위반 목록 조회", ip)
+    return rows
 
 
 @router.get(
@@ -49,10 +53,11 @@ def list_violations(
     description="DB 함수 api_violation_detail. 증거 사진·영상 경로, 처리자, 가장 가까운 축제까지 한 번에.",
     responses=ERRORS,
 )
-def get_violation(_user: LoginRequired, violation_id: int = ViolationIdPath) -> ViolationDetail:
+def get_violation(user: LoginRequired, ip: ClientIp, violation_id: int = ViolationIdPath) -> ViolationDetail:
     detail = service.get_violation(violation_id)
     if detail is None:
         raise HTTPException(404, NOT_FOUND)
+    audit.record_view(user.user_id, "위반 상세 조회", ip, "violation", str(violation_id))
     return detail
 
 

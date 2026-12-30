@@ -12,7 +12,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-from security import LoginRequired
+from security import ClientIp, LoginRequired
+from services import audit
 
 router = APIRouter(tags=["증거 파일"])
 
@@ -36,10 +37,12 @@ def media_root() -> Path:
     response_class=FileResponse,
     responses={401: {"description": "로그인 필요"}, 404: {"description": "없는 파일"}},
 )
-def get_media(path: str, _user: LoginRequired) -> FileResponse:
+def get_media(path: str, user: LoginRequired, ip: ClientIp) -> FileResponse:
     root = media_root()
     target = (root / path).resolve()
     # ../ 나 절대경로로 /media 밖을 못 열게 막는다
     if root not in target.parents or target.suffix.lower() not in ALLOWED_SUFFIXES or not target.is_file():
         raise HTTPException(404, NOT_FOUND)
+    # 주소에 ./ 등을 섞어 불러도 같은 파일은 같은 이름으로 남긴다
+    audit.record_view(user.user_id, "증거 파일 열람", ip, "media", target.relative_to(root).as_posix())
     return FileResponse(target)

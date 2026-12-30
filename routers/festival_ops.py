@@ -3,7 +3,8 @@ from datetime import date, datetime
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from schemas.festival_ops import Detection, Shortage, Zone
-from security import LoginRequired
+from security import ClientIp, LoginRequired
+from services import audit
 from services import festival_ops as service
 
 router = APIRouter(tags=["축제 관제"])
@@ -47,14 +48,17 @@ def list_zones(_user: LoginRequired, festival_id: int = FestivalIdPath, at: date
     responses=ERRORS,
 )
 def list_detections(
-    _user: LoginRequired,
+    user: LoginRequired,
+    ip: ClientIp,
     festival_id: int = FestivalIdPath,
     day: date | None = Query(default=None, description="날짜 (YYYY-MM-DD). 시연: 2026-12-24"),
     at: datetime | None = AtQuery,
     radius: int = RadiusQuery,
 ) -> list[Detection]:
     _check_festival(festival_id)
-    return service.list_detections(festival_id, day, at, radius)
+    rows = service.list_detections(festival_id, day, at, radius)
+    audit.record_view(user.user_id, "위반 목록 조회", ip)
+    return rows
 
 
 @router.get(

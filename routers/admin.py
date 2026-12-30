@@ -1,12 +1,14 @@
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from schemas.admin import (CreatedOrg, CreatedUser, LoginLog, Notification, Org, OrgCreate, PasswordReset,
+from schemas.admin import (Activity, CreatedOrg, CreatedUser, LoginLog, Notification, Org, OrgCreate, PasswordReset,
                            ReadResult, UnreadCount, User, UserCreate, UserUpdate)
 from schemas.auth import CurrentUser
-from security import AdminOnly, LoginRequired, require_roles
+from security import AdminOnly, ClientIp, LoginRequired, require_roles
 from services import admin as service
+from services import audit
 
 router = APIRouter()
 
@@ -19,17 +21,19 @@ ADMIN_ERRORS = {401: {"description": "로그인 필요"}, 403: {"description": "
 @router.get("/api/admin/users", response_model=list[User], tags=["계정 관리 (admin)"],
             summary="⑭ 계정 목록 🔒admin", description="DB 함수 api_user_list. 비밀번호 해시는 나오지 않습니다.",
             responses=ADMIN_ERRORS)
-def list_users(_admin: AdminOnly) -> list[User]:
-    return service.list_users()
+def list_users(admin: AdminOnly, ip: ClientIp) -> list[User]:
+    users = service.list_users()
+    audit.record_view(admin.user_id, "계정 목록 조회", ip)
+    return users
 
 
 @router.post("/api/admin/users", response_model=CreatedUser, status_code=201, tags=["계정 관리 (admin)"],
              summary="⑭ 계정 만들기 🔒admin",
              description="DB 함수 api_user_create. 임시 비밀번호로 만들어지고, 첫 로그인 때 must_change_password=true. 이미 있는 아이디면 409.",
              responses={**ADMIN_ERRORS, 409: {"description": "이미 있는 아이디"}, 400: {"description": "잘못된 값"}})
-def create_user(body: UserCreate, _admin: AdminOnly) -> CreatedUser:
+def create_user(body: UserCreate, admin: AdminOnly, ip: ClientIp) -> CreatedUser:
     user_id = service.create_user(body.login_id, body.temp_password, body.name, body.role, body.org_id,
-                                  body.email, body.phone)
+                                  body.email, body.phone, actor=(admin.user_id, ip))
     return CreatedUser(user_id=user_id)
 
 
@@ -55,13 +59,13 @@ def _to_db_changes(body: UserUpdate) -> dict:
                            "email·phone·org_id 를 null 로 보내면 비웁니다 (name·role·is_active 의 null 은 무시). "
                            "is_active=false 면 비활성화. 자기 자신은 비활성화·권한 낮추기 불가."),
               responses={**ADMIN_ERRORS, 404: {"description": "없는 사용자"}, 400: {"description": "잘못된 값"}})
-def update_user(body: UserUpdate, admin: AdminOnly, user_id: int = Path(ge=1)) -> dict[str, str]:
+def update_user(body: UserUpdate, admin: AdminOnly, ip: ClientIp, user_id: int = Path(ge=1)) -> dict[str, str]:
     changes = _to_db_changes(body)
     if not changes:
         raise HTTPException(400, "바꿀 항목이 없습니다.")
     if user_id == admin.user_id and (changes.get("is_active") is False or changes.get("role", "admin") != "admin"):
         raise HTTPException(400, "자기 계정은 비활성화하거나 권한을 낮출 수 없습니다.")
-    if not service.update_user(user_id, changes):
+    if not service.update_user(user_id, changes, actor=(admin.user_id, ip)):
         raise HTTPException(404, USER_NOT_FOUND)
     return {"status": "ok"}
 
@@ -70,8 +74,8 @@ def update_user(body: UserUpdate, admin: AdminOnly, user_id: int = Path(ge=1)) -
              summary="⑭ 비밀번호 초기화 🔒admin",
              description="DB 함수 api_user_reset_password. 임시 비밀번호로 바꾸고 잠금도 풀어 줍니다. 다음 로그인 때 변경하게 됩니다.",
              responses={**ADMIN_ERRORS, 404: {"description": "없는 사용자"}})
-def reset_password(body: PasswordReset, _admin: AdminOnly, user_id: int = Path(ge=1)) -> dict[str, str]:
-    if not service.reset_password(user_id, body.temp_password):
+def reset_password(body: PasswordReset, admin: AdminOnly, ip: ClientIp, user_id: int = Path(ge=1)) -> dict[str, str]:
+    if not service.reset_password(user_id, body.temp_password, actor=(admin.user_id, ip)):
         raise HTTPException(404, USER_NOT_FOUND)
     return {"status": "ok"}
 
@@ -97,6 +101,21 @@ def list_login_logs(
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> list[LoginLog]:
     return service.list_login_logs(user_id, limit)
+
+
+@router.get("/api/admin/activity-logs", response_model=list[Activity], tags=["계정 관리 (admin)"],
+            summary="활동 기록 (누가 무엇을 봤는지) 🔒admin",
+            description=("DB 함수 api_activity_list. 로그인, 위반 처리, 차량번호·증거 파일 조회, 계정 변경을 최신순으로. "
+                         "userId 를 생략하면 전체, 기간을 생략하면 최근 30일. 같은 사람이 같은 것을 10분 안에 또 보면 한 줄만 남습니다."),
+            responses=ADMIN_ERRORS)
+def list_activities(
+    _admin: AdminOnly,
+    user_id: int | None = Query(default=None, alias="userId"),
+    start: datetime | None = Query(default=None, alias="from", description="시작 시각 (ISO 8601)"),
+    end: datetime | None = Query(default=None, alias="to", description="끝 시각 (ISO 8601)"),
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> list[Activity]:
+    return audit.list_activities(user_id, start, end, limit)
 
 
 # =========================== ⑮ 알림 ===========================
