@@ -3,6 +3,9 @@ from typing import Any
 from database import fetch_all, fetch_one
 from schemas.admin import LoginLog, Notification, Org, User
 
+# 계정을 바꾸는 관리자 (user_id, ip). DB 가 audit_log 에 누가 바꿨는지 남길 때 쓴다
+Actor = tuple[int, str | None]
+
 
 # ---------- ⑭ 계정 ----------
 def list_users() -> list[User]:
@@ -10,25 +13,25 @@ def list_users() -> list[User]:
 
 
 def create_user(login_id: str, temp_password: str, name: str, role: str, org_id: int | None,
-                email: str | None, phone: str | None) -> int:
+                email: str | None, phone: str | None, actor: Actor) -> int:
     row = fetch_one("SELECT api_user_create(%s, %s, %s, %s, %s, %s, %s) AS user_id",
-                    (login_id, temp_password, name, role, org_id, email, phone))
+                    (login_id, temp_password, name, role, org_id, email, phone), actor=actor)
     return row["user_id"]
 
 
 _UPDATABLE = ("name", "role", "org_id", "is_active", "email", "phone")
 
 
-def update_user(user_id: int, changes: dict[str, Any]) -> bool:
+def update_user(user_id: int, changes: dict[str, Any], actor: Actor) -> bool:
     """보낸 항목만 이름 붙여 넘긴다 (p_role => ...). 칸 이름은 위 목록에 있는 것만 허용."""
     given = {k: v for k, v in changes.items() if k in _UPDATABLE}
     args = ", ".join(["%s"] + [f"p_{k} => %s" for k in given])
-    row = fetch_one(f"SELECT api_user_update({args}) AS ok", (user_id, *given.values()))
+    row = fetch_one(f"SELECT api_user_update({args}) AS ok", (user_id, *given.values()), actor=actor)
     return bool(row and row["ok"])
 
 
-def reset_password(user_id: int, temp_password: str) -> bool:
-    row = fetch_one("SELECT api_user_reset_password(%s, %s) AS ok", (user_id, temp_password))
+def reset_password(user_id: int, temp_password: str, actor: Actor) -> bool:
+    row = fetch_one("SELECT api_user_reset_password(%s, %s) AS ok", (user_id, temp_password), actor=actor)
     return bool(row and row["ok"])
 
 

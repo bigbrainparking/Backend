@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -70,6 +70,20 @@ class OrgCreate(BaseModel):
 
 class CreatedOrg(BaseModel):
     org_id: int
+
+
+class Activity(BaseModel):
+    """api_activity_list 한 줄."""
+
+    at: datetime
+    user_id: int | None = Field(description="null = 누가 했는지 모름 (DB 에서 직접 바꾼 경우 등)")
+    login_id: str | None
+    employee_no: str | None = Field(description="사번")
+    action: str
+    target_type: str | None = Field(description="violation / media / user")
+    target_id: str | None
+    ip: str | None
+    detail: dict[str, Any] | None
 
 
 class LoginLog(BaseModel):

@@ -54,6 +54,7 @@ py -m venv .venv
 | `GET/POST /api/admin/users`, `PATCH /api/admin/users/{id}` 🔒admin | ⑭ 계정 목록·만들기·수정 (`api_user_list`/`create`/`update`). 이미 있는 아이디 409. |
 | `POST /api/admin/users/{id}/reset-password` 🔒admin | ⑭ 임시 비밀번호로 초기화 + 잠금 해제 (`api_user_reset_password`). |
 | `GET/POST /api/admin/orgs`, `GET /api/admin/login-logs` 🔒admin | ⑭-2 기관 목록·만들기, 로그인 기록. |
+| `GET /api/admin/activity-logs?userId=&from=&to=&limit=` 🔒admin | 활동 기록 (`api_activity_list`). 로그인·위반 처리·차량번호와 증거 파일 조회·계정 변경. DB `15_audit.sql` 필요. |
 | `GET /api/admin/notifications/unread-count` 🔒 | ⑮ 종 배지 숫자. |
 | `GET /api/admin/notifications?unreadOnly=&limit=&offset=` 🔒 | ⑮ 알림 목록 (`api_notification_list`). |
 | `PATCH /api/admin/notifications/{id}/read`, `PATCH /api/admin/notifications/read-all` 🔒 | ⑮ 읽음 처리. viewer 403. |

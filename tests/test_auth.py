@@ -17,6 +17,9 @@ os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-1234")
 
 from main import app  # noqa: E402
 
+# 테스트가 실제 DB 에 활동 기록을 남기지 않게 막는다 (audit_log 는 지울 수 없음)
+patch("services.audit.fetch_one", return_value={"ok": True}).start()
+
 KST = timezone(timedelta(hours=9))
 
 

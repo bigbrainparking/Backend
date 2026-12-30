@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from config import jwt_settings
@@ -75,6 +75,12 @@ def require_roles(*roles: str):
     return checker
 
 
+def get_client_ip(request: Request) -> str | None:
+    """부른 쪽 주소. 관리자 화면(Streamlit)은 서버에서 부르므로 사용자 PC 가 아니라 화면 서버 주소가 나온다."""
+    return request.client.host if request.client else None
+
+
 # 라우터에서 쓰기 편한 이름
+ClientIp = Annotated[str | None, Depends(get_client_ip)]
 LoginRequired = Annotated[CurrentUser, Depends(get_current_user)]
 AdminOnly = Annotated[CurrentUser, Depends(require_roles("admin"))]
